@@ -1,7 +1,7 @@
 #!/bin/bash
 # F0 抽出のワーカー。$1 = 条件（orig|bleedgan）、$2 = 同時に走らせる上限（空き具合を見て自動で増減する）。
 # bleedgan は音声ができるのを待ちながら進める。
-E=/n/work6/mori/cejc-f0-annotation-annotation; W=${F0_WORK:-/n/work6/mori/cejc-f0-annotation}; L=$W/logs
+E=/n/work6/mori/cejc-f0-annotation; W=${F0_WORK:-/n/work6/mori/cejc-f0-annotation}; L=$W/logs
 C=$1
 [ "$C" = bleedgan ] && WAIT="--wait-flag $L/gan.done" || WAIT=""
 exec python3 $E/scripts/dispatch.py \

@@ -1,6 +1,6 @@
 #!/bin/bash
 # 回り込み除去のワーカー。$1 = この計算機で同時に走らせる上限（空き具合を見て自動で増減する）。
-E=/n/work6/mori/cejc-f0-annotation-annotation; W=${F0_WORK:-/n/work6/mori/cejc-f0-annotation}; L=$W/logs
+E=/n/work6/mori/cejc-f0-annotation; W=${F0_WORK:-/n/work6/mori/cejc-f0-annotation}; L=$W/logs
 exec python3 $E/scripts/dispatch.py \
   --items $W/data/convs.txt \
   --done "$W/audio/bleed/{}_bleed_log.json" \

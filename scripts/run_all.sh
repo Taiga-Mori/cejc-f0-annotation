@@ -1,10 +1,10 @@
 #!/bin/bash
 # CEJC 全体の F0 抽出の段取り。
-#   cd /n/work6/mori/cejc-f0-annotation-annotation/scripts && nohup setsid bash run_all.sh >> /n/work6/mori/cejc-f0-annotation/logs/run_all.log 2>&1 &
+#   cd /n/work6/mori/cejc-f0-annotation/scripts && nohup setsid bash run_all.sh >> /n/work6/mori/cejc-f0-annotation/logs/run_all.log 2>&1 &
 # 端末やセッションが落ちても続く。何度流しても、済んだところは飛ばして続きから進む。
 # 各計算機のワーカーは空き具合を見て投入数を増減する（混んできたら新しく投入しないだけで、走っているものは止めない）。
 set -u
-E=/n/work6/mori/cejc-f0-annotation-annotation
+E=/n/work6/mori/cejc-f0-annotation
 W=${F0_WORK:-/n/work6/mori/cejc-f0-annotation}
 L=$W/logs
 mkdir -p $L $W/locks $W/audio $W/f0
