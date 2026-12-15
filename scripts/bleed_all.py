@@ -1,6 +1,6 @@
 """CEJC の話者ごとの IC レコーダに回り込み除去（とらのすけ afb6096 と同じ処理）をかける。
 python bleed_all.py <会話ID...>     （会話 ID を省くと、まだ終わっていない会話をすべて）
-  入力: /n/rd3/CEJC/data/.../<会話>_IC0N.wav（その会話の話者マイクをすべてまとめて渡す）
+  入力: その会話の話者マイクをすべてまとめて渡す（16kHz モノラルにそろえたもの。make16k.py を先に走らせる）
   出力: <作業場所>/audio/bleed/<会話>_IC0N.wav（16kHz モノラル PCM16）と <会話>_bleed_log.json
 
 長い会話（最長 354 分）は、そのまま渡すとメモリが足りないので時間で区切って処理する。
@@ -17,6 +17,9 @@ from pathlib import Path
 
 import numpy as np
 import soundfile as sf
+
+sys.path.insert(0, str(Path(__file__).parent))
+from make16k import path_16k  # noqa: E402  16kHz モノラルにそろえた音声の場所
 
 sys.path.insert(0, os.environ.get("BLEED_LIB", "/n/work6/mori/tranosuke-eval/c5/bleed_prefix_snapshot"))
 from maai_bleed import DEFAULTS, process_session  # noqa: E402
@@ -41,7 +44,7 @@ def run(conv):
     mics = files[conv]["speaker_mics"]
     if not mics:
         return
-    names, paths = list(mics), [mics[m]["path"] for m in mics]
+    names, paths = list(mics), [str(path_16k(conv, m)) for m in mics]
     n = min(sf.info(p).frames for p in paths)   # 長さが少し違うときは短いほうに合わせる
     block = float(np.clip(BUDGET / len(names), MIN_BLOCK, MAX_BLOCK))
     nblk = max(1, int(np.ceil(n / SR / block)))
@@ -52,7 +55,8 @@ def run(conv):
             s = int(b * block * SR)
             w = min(s, int(WARM * SR))          # 助走（先頭の区間には付かない）
             e = min(n, int((b + 1) * block * SR))
-            xs = [sf.read(p, start=s - w, frames=e - (s - w), dtype="float64", always_2d=True)[0][:, 0] for p in paths]
+            xs = [np.ascontiguousarray(sf.read(p, start=s - w, frames=e - (s - w), dtype="float64", always_2d=True)[0][:, 0])
+                  for p in paths]
             ys, log = process_session(xs, SR)
             for f, y in zip(outs, ys):
                 y = np.pad(y, (0, max(0, (e - (s - w)) - len(y))))[:e - (s - w)][w:]

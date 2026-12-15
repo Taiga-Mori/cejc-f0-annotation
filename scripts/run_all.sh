@@ -15,21 +15,24 @@ NG=${#GPUS[@]}
 log() { echo "[$(date +%F' '%T)] $*"; }
 count() { ls $1 2>/dev/null | wc -l; }
 
-start_remote() {  # $1=計算機 $2=名前 $3=コマンド
-  if timeout 20 ssh -n $1 "pgrep -f 'locks/$2 ' > /dev/null" 2>/dev/null; then
-    log "起動済み: $1 $2"; return
-  fi
+start_remote() {  # $1=計算機 $2=名前 $3=コマンド（同じ役目が動いていればワーカー側で終わる）
   timeout 30 ssh -n $1 "cd $E/scripts && nohup setsid bash -c '$3' >> $L/$2.$1.log 2>&1 < /dev/null &" \
     && log "起動: $1 $2" || log "起動できなかった: $1 $2"
 }
 
 start_gan() {  # $1=計算機:GPU番号 $2=分担の番号
   local h=${1%%:*} g=${1#*:}
-  timeout 30 ssh -n $h "pgrep -f 'worker_gan.sh $g $2 $NG' > /dev/null || (cd $E/scripts && nohup setsid bash worker_gan.sh $g $2 $NG >> $L/gan.$h.$g.log 2>&1 < /dev/null &)" \
+  timeout 30 ssh -n $h "cd $E/scripts && nohup setsid bash worker_gan.sh $g $2 $NG >> $L/gan.$h.$g.log 2>&1 < /dev/null &" \
     && log "起動: $h GPU$g（分担 $2/$NG）" || log "起動できなかった: $h GPU$g"
 }
 
 log "=== 段取りの開始（会話 $NCONV 件）"
+
+# 段 0: 標本化周波数・チャンネル数がそろっていない音声を 16kHz モノラルに直す（44.1kHz ステレオが 188 本ある）
+log "16kHz モノラルにそろえる"
+cat $W/data/convs.txt | xargs -P 8 -I{} nice -n 19 ionice -c3 \
+  /n/work6/mori/tranosuke-eval/envs/pyworld/bin/python $E/scripts/make16k.py {} >> $L/make16k.log 2>&1
+log "そろえた（$(ls $W/audio/orig16k/*.wav 2>/dev/null | wc -l) 本を変換）"
 
 # 段 1: 回り込み除去（CPU）と、原音の F0（CPU）を同時に始める
 start_remote sacs11 bleed "bash worker_bleed.sh 10"

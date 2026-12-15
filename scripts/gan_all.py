@@ -27,7 +27,9 @@ cv = ClearVoice(task="speech_enhancement", model_names=[MODEL])
 
 src_dir, out_dir = WORK / "audio/bleed", WORK / "audio/bleedgan"
 out_dir.mkdir(parents=True, exist_ok=True)
-srcs = sorted(src_dir.glob("*.wav"))
+# 回り込み除去は音声を書きながら進むので、会話の記録（_bleed_log.json）ができたものだけを相手にする
+srcs = [p for p in sorted(src_dir.glob("*.wav"))
+        if (src_dir / f"{p.stem.rsplit('_IC', 1)[0]}_bleed_log.json").exists()]
 if os.environ.get("SHARD"):
     i, n = map(int, os.environ["SHARD"].split("/"))
     srcs = srcs[i::n]

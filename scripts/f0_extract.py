@@ -1,5 +1,5 @@
 """10ms ごとの F0 を求めて CSV にする。python f0_extract.py <条件 orig|bleedgan> [会話ID...]
-  条件 orig:     CEJC の元の音声（/n/rd3/CEJC/data/.../<会話>_IC0N.wav）
+  条件 orig:     CEJC の元の音声（16kHz モノラルにそろえたもの）
   条件 bleedgan: 回り込み除去 → MossFormerGAN（上限 12dB）をかけた音声
   出力: <作業場所>/f0/<条件>/<会話>.csv（列 conversationID,f0ID,speakerID,time,f0Val）
 
@@ -21,6 +21,9 @@ import numpy as np  # noqa: E402
 import pyworld as pw  # noqa: E402
 import soundfile as sf  # noqa: E402
 
+sys.path.insert(0, str(Path(__file__).parent))
+from make16k import path_16k  # noqa: E402  16kHz モノラルにそろえた音声の場所
+
 WORK = Path(os.environ.get("F0_WORK", "/n/work6/mori/cejc-f0-annotation"))
 SR, HOP = 16000, 0.01
 BLOCK, PAD = 60.0, 1.0
@@ -34,7 +37,7 @@ out_dir.mkdir(parents=True, exist_ok=True)
 
 def src_path(conv, mic):
     if cond == "orig":
-        return Path(files[conv]["speaker_mics"][mic]["path"])
+        return path_16k(conv, mic)
     return WORK / "audio" / cond / f"{conv}_{mic}.wav"
 
 
@@ -49,7 +52,7 @@ def f0_of(path):
         s = int(round((b0 * HOP - PAD) * SR))
         e = int(round((b1 * HOP + PAD) * SR))
         x, _ = sf.read(path, start=max(0, s), frames=min(e, n) - max(0, s), dtype="float64", always_2d=True)
-        x = x[:, 0]
+        x = np.ascontiguousarray(x[:, 0])   # pyworld は連続した配列しか受け取らない
         if s < 0:
             x = np.pad(x, (-s, 0))     # 先頭は 0 で埋めて、余白の分だけ前にずらした形にそろえる
         if not np.any(x):
