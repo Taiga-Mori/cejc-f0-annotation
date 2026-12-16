@@ -1,10 +1,14 @@
 # 大きなデータは git に入れない（同じフォルダに置くが、中身は共有ディスクのまま）
 # audio/ = 16kHz にそろえた音声・回り込み除去・GAN の音声
 # f0/    = 10ms ごとの F0 の CSV
+# intensity/ = 10ms ごとの強度の CSV
+# envs/  = parselmouth（Praat）を置いた場所。ビルド済みのバイナリなので git には入れない
 # logs/  = 処理の記録、locks/ = どの計算機がどの会話を引き受けたか
 # data/  = 音声の一覧（CEJC のファイルの並び）
 audio/
 f0/
+intensity/
+envs/
 logs/
 locks/
 data/
