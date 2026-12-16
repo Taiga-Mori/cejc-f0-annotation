@@ -1,6 +1,14 @@
 # 大きなデータは git に入れない（同じフォルダに置くが、中身は共有ディスクのまま）
+# audio/ = 16kHz にそろえた音声・回り込み除去・GAN の音声
+# f0/    = 10ms ごとの F0 の CSV
+# logs/  = 処理の記録、locks/ = どの計算機がどの会話を引き受けたか
+# data/  = 音声の一覧（CEJC のファイルの並び）
 audio/
 f0/
 logs/
 locks/
 data/
+
+# Python が作るもの
+__pycache__/
+*.pyc
