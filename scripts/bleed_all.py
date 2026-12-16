@@ -46,6 +46,17 @@ def run(conv):
         return
     names, paths = list(mics), [str(path_16k(conv, m)) for m in mics]
     n = min(sf.info(p).frames for p in paths)   # 長さが少し違うときは短いほうに合わせる
+    if len(names) == 1:
+        # 相手のマイクがないので回り込み除去はできない（回り込みもない）。そのまま次の段へ送る
+        x, sr = sf.read(paths[0], frames=n, dtype="float64", always_2d=True)
+        y = np.clip(np.round(np.ascontiguousarray(x[:, 0]) * 32767), -32768, 32767).astype(np.int16)
+        sf.write(str(out_dir / f"{conv}_{names[0]}.wav"), y, SR, subtype="PCM_16")
+        (out_dir / f"{conv}_bleed_log.json").write_text(json.dumps(
+            {"conversation": conv, "mics": names, "inputs": paths, "audio_sec": n / SR, "sec": 0.0,
+             "skipped": "マイクが 1 本なので回り込み除去はかけず、そのまま写した", "blocks": []},
+            indent=1, ensure_ascii=False))
+        print(f"BLEED_COPY {conv} 1本 {n / SR / 60:.1f}分（回り込み除去なし）", flush=True)
+        return
     block = float(np.clip(BUDGET / len(names), MIN_BLOCK, MAX_BLOCK))
     nblk = max(1, int(np.ceil(n / SR / block)))
     outs = [sf.SoundFile(out_dir / f"{conv}_{m}.wav", "w", SR, 1, "PCM_16") for m in names]

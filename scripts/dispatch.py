@@ -91,6 +91,7 @@ def mem_available():
 
 
 running, queue, prev = {}, list(items), None
+fails = {}                                   # 作業ごとの失敗の数
 last_log, stalled = 0.0, 0
 print(f"DISPATCH_START {os.uname().nodename} コア {CORES} 作業 {len(items)} 件 上限 {a.max}", flush=True)
 while True:
@@ -99,7 +100,11 @@ while True:
             del running[item]
             unclaim(item)
             if proc.returncode != 0:
-                print(f"DISPATCH_FAIL {item} 終了コード {proc.returncode}", flush=True)
+                fails[item] = fails.get(item, 0) + 1
+                print(f"DISPATCH_FAIL {item} 終了コード {proc.returncode}（{fails[item]} 回目）", flush=True)
+                if fails[item] >= 3 and item in items:
+                    items.remove(item)       # 3 回だめなら飛ばす（原因を直してから流し直す）
+                    print(f"DISPATCH_SKIP {item} を飛ばす", flush=True)
 
     queue = [i for i in items if not Path(a.done.replace("{}", i)).exists() and i not in running]
     if not queue and not running:
