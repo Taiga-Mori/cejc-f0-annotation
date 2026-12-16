@@ -32,7 +32,7 @@ p.add_argument("--settle", type=float, default=20.0, help="1 件投入したあ�
 p.add_argument("--idle", type=float, default=30.0, help="投入できないときに待つ秒数")
 p.add_argument("--wait-flag", default="", help="前の段の完了フラグ。未処理を待つときに指定する")
 p.add_argument("--claim", default="", help="ロックを置くフォルダ（複数の計算機で分け合うとき）")
-p.add_argument("--claim-stale", type=float, default=43200.0, help="この秒数より古いロックは引き取る")
+p.add_argument("--claim-stale", type=float, default=10800.0, help="この秒数より古いロックは引き取る")
 p.add_argument("--log-every", type=float, default=300.0, help="状況を書き出す間隔（秒）")
 a = p.parse_args()
 
@@ -101,7 +101,7 @@ while True:
             if proc.returncode != 0:
                 print(f"DISPATCH_FAIL {item} 終了コード {proc.returncode}", flush=True)
 
-    queue = [i for i in queue if not Path(a.done.replace("{}", i)).exists()]
+    queue = [i for i in items if not Path(a.done.replace("{}", i)).exists() and i not in running]
     if not queue and not running:
         if not a.wait_flag:
             break
@@ -130,9 +130,11 @@ while True:
         last_log = time.time()
 
     if queue and len(running) < target:
-        item = queue.pop(0)
-        if Path(a.done.replace("{}", item)).exists() or not claim(item):
+        item = next((i for i in queue if claim(i)), None)   # ロックを取れたものを 1 つ
+        if item is None:
+            time.sleep(a.idle)       # ほかの計算機が残りを処理している
             continue
+        queue.remove(item)
         running[item] = subprocess.Popen(a.cmd.replace("{}", item), shell=True)
         print(f"DISPATCH_RUN {item} （{len(running)} 件目、残り {len(queue)} 件）", flush=True)
         time.sleep(a.settle)

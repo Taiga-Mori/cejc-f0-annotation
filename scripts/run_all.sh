@@ -17,13 +17,13 @@ count() { ls $1 2>/dev/null | wc -l; }
 
 start_remote() {  # $1=計算機 $2=名前 $3=コマンド（同じ役目が動いていればワーカー側で終わる）
   timeout 30 ssh -n $1 "cd $E/scripts && nohup setsid bash -c '$3' >> $L/$2.$1.log 2>&1 < /dev/null &" \
-    && log "起動: $1 $2" || log "起動できなかった: $1 $2"
+    && log "起動: $1 $2" || log "起動を頼んだ（応答待ちで切れた）: $1 $2"
 }
 
 start_gan() {  # $1=計算機:GPU番号 $2=分担の番号
   local h=${1%%:*} g=${1#*:}
   timeout 30 ssh -n $h "cd $E/scripts && nohup setsid bash worker_gan.sh $g $2 $NG >> $L/gan.$h.$g.log 2>&1 < /dev/null &" \
-    && log "起動: $h GPU$g（分担 $2/$NG）" || log "起動できなかった: $h GPU$g"
+    && log "起動: $h GPU$g（分担 $2/$NG）" || log "起動を頼んだ（応答待ちで切れた）: $h GPU$g"
 }
 
 log "=== 段取りの開始（会話 $NCONV 件）"

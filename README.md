@@ -93,6 +93,17 @@ nohup setsid bash run_all.sh >> ../logs/run_all.log 2>&1 &
 - GAN: `/n/work6/mori/tranosuke-eval/envs/clearvoice`（重みは `envs/clearvoice_work/checkpoints`）
 - F0: `/n/work6/mori/tranosuke-eval/envs/pyworld`
 
+## 点検
+
+```bash
+F0_WORK=/n/work6/mori/cejc-f0-annotation \
+  /n/work6/mori/tranosuke-eval/envs/pyworld/bin/python scripts/check_outputs.py 5 orig
+```
+
+抜き取りで、CSV の列・行数（音声の長さと合うか）・話者・時刻の刻み・F0 の範囲・有声の割合と、
+音声の形式・長さ・原音との時刻のずれを調べます。条件に `bleed` や `bleedgan` を渡すと、
+F0 がまだなくても音声だけを点検します。
+
 ## 結果
 
 処理が終わったら `scripts/summarize.py` が `results/summary.json` と `results/tables.md` を作り、
