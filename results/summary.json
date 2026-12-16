@@ -1,0 +1,70 @@
+{
+ "conversations": 575,
+ "mics": 1786,
+ "audio_hours": 626.1,
+ "talk_hours": 200.0,
+ "rows_mismatch": [
+  "K001_019",
+  "T009_011a",
+  "T020_022c"
+ ],
+ "orig": {
+  "frames": 225386877,
+  "voiced_pct": 51.94,
+  "out_of_range_pct": 0.251,
+  "csv_gib": 8.7
+ },
+ "bleedgan": {
+  "frames": 225386872,
+  "voiced_pct": 38.72,
+  "out_of_range_pct": 0.435,
+  "csv_gib": 8.6
+ },
+ "compare": {
+  "frames": 225386872,
+  "swapped_pct": 32.88,
+  "voiced_gained_pct": 9.83,
+  "voiced_lost_pct": 23.05,
+  "both_voiced_pct": 28.89,
+  "gross_pct": 17.21,
+  "fpe_cents": 74.2
+ },
+ "bleed": {
+  "cpu_hours": 82.1,
+  "rtf": 0.41,
+  "copied_single_mic": 19
+ },
+ "accent_phrase_end": {
+  "conversations": 20,
+  "list": [
+   "C001_001",
+   "C001_012",
+   "C002_003",
+   "C002_006a",
+   "C002_008",
+   "C002_013a",
+   "K001_008",
+   "K001_014",
+   "K002_003a",
+   "K002_014",
+   "K003_006",
+   "K003_013a",
+   "K004_011",
+   "K004_013",
+   "S001_006",
+   "S001_018",
+   "T001_009",
+   "T001_011",
+   "T002_006a",
+   "T002_015"
+  ],
+  "orig": {
+   "phrases": 48891,
+   "with_f0_pct": 95.34
+  },
+  "bleedgan": {
+   "phrases": 48891,
+   "with_f0_pct": 96.41
+  }
+ }
+}
