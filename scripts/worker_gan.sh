@@ -10,7 +10,7 @@ if [ -f $PIDF ] && kill -0 "$(cat $PIDF 2>/dev/null)" 2>/dev/null; then
   echo "すでに動いている（$(cat $PIDF)）"; exit 0
 fi
 echo $$ > $PIDF
-trap 'rm -f $PIDF' EXIT
+trap 'rm -f "$PIDF"' EXIT INT TERM   # EXIT だけだと TERM で止めたとき残ることがある
 
 export F0_WORK=$W CUDA_VISIBLE_DEVICES=$1 SHARD=$2/$3
 while :; do
