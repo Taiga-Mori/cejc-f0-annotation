@@ -13,11 +13,11 @@ from pathlib import Path
 import numpy as np
 import soundfile as sf
 
-WORK = Path(os.environ.get("F0_WORK", "/n/work6/mori/cejc-f0-annotation"))
+WORK = Path(os.environ.get("F0_WORK") or Path(__file__).resolve().parent.parent)
 LIMIT_DB = 12.0
 MODEL = "MossFormerGAN_SE_16K"
 
-work = Path("/n/work6/mori/tranosuke-eval/envs/clearvoice_work")  # 重みはここの checkpoints/ にある
+work = Path(os.environ.get("CLEARVOICE_WORK", "/n/work6/mori/tranosuke-eval/envs/clearvoice_work"))  # 重みはここの checkpoints/ にある（初回は自動で落ちてくる）
 os.chdir(work)
 from clearvoice import ClearVoice  # noqa: E402
 import clearvoice.networks as _N  # noqa: E402

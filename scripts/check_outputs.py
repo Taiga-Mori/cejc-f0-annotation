@@ -21,7 +21,7 @@ import soundfile as sf
 sys.path.insert(0, str(Path(__file__).parent))
 from make16k import path_16k
 
-R = Path(os.environ.get("F0_WORK", "/n/work6/mori/cejc-f0-annotation"))
+R = Path(os.environ.get("F0_WORK") or Path(__file__).resolve().parent.parent)
 SR, HOP = 16000, 0.01
 n_sample = int(sys.argv[1]) if len(sys.argv) > 1 else 5
 cond = sys.argv[2] if len(sys.argv) > 2 else "orig"

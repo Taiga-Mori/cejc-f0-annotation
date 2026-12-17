@@ -26,8 +26,9 @@ import soundfile as sf  # noqa: E402
 sys.path.insert(0, str(Path(__file__).parent))
 from make16k import path_16k  # noqa: E402
 
-R = Path(os.environ.get("F0_WORK", "/n/work6/mori/cejc-f0-annotation"))
-DB = "/n/work6/mori/Data/CEJC/cejc-rdb/cejc.db"
+R = Path(os.environ.get("F0_WORK") or Path(__file__).resolve().parent.parent)
+OUT = Path(__file__).resolve().parent.parent / "results"   # 集計は git で管理するのでリポジトリ側に置く
+DB = os.environ.get("CEJC_DB", "/n/work6/mori/Data/CEJC/cejc-rdb/cejc.db")
 CONDS = ["orig", "bleedgan"]
 HOP = 0.01
 files = json.loads((R / "data/files.json").read_text())
@@ -121,12 +122,12 @@ def accent_phrase_end(core_n=20):
 
 
 if __name__ == "__main__":
-    (R / "results").mkdir(exist_ok=True)
+    OUT.mkdir(exist_ok=True)
     ready = [c for c in convs if all((R / "f0" / x / f"{c}.csv").exists() for x in CONDS)]
     print(f"集計する会話 {len(ready)}/{len(convs)}（並列 {nproc}）", flush=True)
     with Pool(nproc) as pool:
         per = pool.map(work, ready, chunksize=4)
-    (R / "results/per_conv.json").write_text(json.dumps(per, ensure_ascii=False))
+    (OUT / "per_conv.json").write_text(json.dumps(per, ensure_ascii=False))
 
     res = {"conversations": len(per), "mics": sum(p["mics"] for p in per),
            "audio_hours": round(sum(p["mic_sec"] for p in per) / 3600, 1),
@@ -162,7 +163,7 @@ if __name__ == "__main__":
         res["accent_phrase_end"] = accent_phrase_end()
     except Exception as e:
         res["accent_phrase_end"] = {"error": str(e)}
-    (R / "results/summary.json").write_text(json.dumps(res, ensure_ascii=False, indent=1))
+    (OUT / "summary.json").write_text(json.dumps(res, ensure_ascii=False, indent=1))
 
     name = {"orig": "原音", "bleedgan": "回り込み除去＋GAN 上限12dB"}
     t = [f"会話 {res['conversations']}、話者マイク {res['mics']} 本、音声 {res['audio_hours']} 時間"
@@ -187,5 +188,5 @@ if __name__ == "__main__":
             t.append(f"| {name[cond]} | {a[cond]['phrases']:,} | {a[cond]['with_f0_pct']}% |")
     if res["rows_mismatch"]:
         t += ["", f"行数が合わない会話: {res['rows_mismatch']}"]
-    (R / "results/tables.md").write_text("\n".join(t) + "\n")
+    (OUT / "tables.md").write_text("\n".join(t) + "\n")
     print("\n".join(t))

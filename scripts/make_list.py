@@ -12,8 +12,8 @@ from pathlib import Path
 
 import soundfile as sf
 
-ROOT = Path("/n/rd3/CEJC/data")
-WORK = Path(os.environ.get("F0_WORK", "/n/work6/mori/cejc-f0-annotation"))
+ROOT = Path(os.environ.get("CEJC_ROOT", "/n/rd3/CEJC/data"))
+WORK = Path(os.environ.get("F0_WORK") or Path(__file__).resolve().parent.parent)
 PAT = re.compile(r"^(?P<conv>[A-Z]\d{3}_\d{3}[a-z]?)_IC(?P<mic>[0-9A-Z]{2})\.wav$")
 
 convs = defaultdict(lambda: {"mics": {}, "fixed": {}})

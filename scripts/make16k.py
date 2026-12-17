@@ -15,7 +15,7 @@ import numpy as np
 import soundfile as sf
 from scipy.signal import resample_poly
 
-WORK = Path(os.environ.get("F0_WORK", "/n/work6/mori/cejc-f0-annotation"))
+WORK = Path(os.environ.get("F0_WORK") or Path(__file__).resolve().parent.parent)
 SR = 16000
 files = json.loads((WORK / "data/files.json").read_text())
 out_dir = WORK / "audio/orig16k"

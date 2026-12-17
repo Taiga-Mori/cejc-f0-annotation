@@ -24,7 +24,7 @@ from make16k import path_16k  # noqa: E402  16kHz モノラルにそろえた音
 sys.path.insert(0, os.environ.get("BLEED_LIB", "/n/work6/mori/tranosuke-eval/c5/bleed_prefix_snapshot"))
 from maai_bleed import DEFAULTS, process_session  # noqa: E402
 
-WORK = Path(os.environ.get("F0_WORK", "/n/work6/mori/cejc-f0-annotation"))
+WORK = Path(os.environ.get("F0_WORK") or Path(__file__).resolve().parent.parent)
 SR = 16000
 WARM = 60.0                                     # 助走（とらのすけの warm_sec と同じ）
 BUDGET = float(os.environ.get("BLEED_BUDGET", 6000))  # 「本 × 秒」の目安。これを本数で割って区間の長さを決める

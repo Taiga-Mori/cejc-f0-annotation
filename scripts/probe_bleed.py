@@ -1,7 +1,7 @@
 """回り込み除去の時間とメモリを 1 会話で測る（分割幅を決めるため）。"""
 import resource, sys, time, os
 import numpy as np, soundfile as sf
-sys.path.insert(0, "/n/work6/mori/tranosuke-eval/c5/bleed_prefix_snapshot")
+sys.path.insert(0, os.environ.get("BLEED_LIB", "/n/work6/mori/tranosuke-eval/c5/bleed_prefix_snapshot"))
 from maai_bleed import process_session
 paths = sorted(sys.argv[2:])
 sec = float(sys.argv[1])

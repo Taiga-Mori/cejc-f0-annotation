@@ -28,7 +28,7 @@ import warnings
 from pathlib import Path
 
 warnings.filterwarnings("ignore")
-sys.path.insert(0, "/n/work6/mori/cejc-f0-annotation/envs/pmlib")  # parselmouth を置いた場所
+sys.path.insert(0, os.environ.get("PMLIB") or str(Path(__file__).resolve().parent.parent / "envs/pmlib"))
 import numpy as np  # noqa: E402
 import parselmouth  # noqa: E402
 import soundfile as sf  # noqa: E402
@@ -36,7 +36,7 @@ import soundfile as sf  # noqa: E402
 sys.path.insert(0, str(Path(__file__).parent))
 from make16k import path_16k  # noqa: E402  16kHz モノラルにそろえた音声の場所
 
-WORK = Path(os.environ.get("F0_WORK", "/n/work6/mori/cejc-f0-annotation"))
+WORK = Path(os.environ.get("F0_WORK") or Path(__file__).resolve().parent.parent)
 SR, HOP = 16000, 0.01
 BLOCK, PAD = 300.0, 0.5        # 区切りの長さと、前後に付ける余白（窓の半分 32ms より十分大きく取る）
 MIN_PITCH = 100.0              # 全話者一律。窓長 6.4/100 = 64ms

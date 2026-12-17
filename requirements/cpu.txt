@@ -1,0 +1,8 @@
+# F0・強度・回り込み除去を動かすのに要るもの（GPU は不要）。Python 3.10 で確かめた。
+#   python -m venv env-cpu && env-cpu/bin/pip install -r requirements/cpu.txt
+# この版の組み合わせで 2026-12 の実行を通している。新しい版でもたいてい動く。
+numpy==2.2.6
+scipy==1.15.3
+soundfile==0.14.0
+pyworld==0.3.5
+praat-parselmouth==0.4.7     # Praat 6.1.38 を抱き込んだもの。強度に使う

@@ -24,7 +24,7 @@ import soundfile as sf  # noqa: E402
 sys.path.insert(0, str(Path(__file__).parent))
 from make16k import path_16k  # noqa: E402  16kHz モノラルにそろえた音声の場所
 
-WORK = Path(os.environ.get("F0_WORK", "/n/work6/mori/cejc-f0-annotation"))
+WORK = Path(os.environ.get("F0_WORK") or Path(__file__).resolve().parent.parent)
 SR, HOP = 16000, 0.01
 BLOCK, PAD = 60.0, 1.0
 F0_FLOOR, F0_CEIL = 60.0, 700.0

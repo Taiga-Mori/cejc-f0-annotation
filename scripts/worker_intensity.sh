@@ -1,7 +1,7 @@
 #!/bin/bash
 # 強度（Praat Intensity）抽出のワーカー。$1 = 条件（orig|bleedgan）、$2 = 同時に走らせる上限。
 # 計算は実時間の約 6000 倍速で、律速は音声の読み出し（I/O）。CPU はほとんど使わない。
-E=/n/work6/mori/cejc-f0-annotation; W=${F0_WORK:-/n/work6/mori/cejc-f0-annotation}; L=$W/logs
+source "$(dirname "${BASH_SOURCE[0]}")/config.sh"
 C=$1
 # 二重起動よけ（同じ計算機で同じ役目のワーカーが動いていたら、何もせず終わる）
 mkdir -p $L
@@ -16,5 +16,5 @@ exec python3 $E/scripts/dispatch.py \
   --items $W/data/convs.txt \
   --done "$W/intensity/$C/{}.csv" \
   --claim $W/locks/intensity_$C \
-  --cmd "nice -n 19 ionice -c3 env F0_WORK=$W OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 CUDA_VISIBLE_DEVICES= /n/work6/mori/tranosuke-eval/envs/pyworld/bin/python $E/scripts/intensity_extract.py $C {} >> $L/intensity_${C}_$(hostname).log 2>&1" \
+  --cmd "nice -n 19 ionice -c3 env F0_WORK=$W OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 CUDA_VISIBLE_DEVICES= $PY_F0 $E/scripts/intensity_extract.py $C {} >> $L/intensity_${C}_$(hostname).log 2>&1" \
   --max ${2:-16} --cores-per-job 1 --mem-per-job 0.3 --mem-reserve ${MEM_RESERVE:-8} --settle 5

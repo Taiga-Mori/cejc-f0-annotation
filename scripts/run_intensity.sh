@@ -1,11 +1,9 @@
 #!/bin/bash
 # 強度抽出の段取り（orig と bleedgan の両方）。音声はどちらも揃っているので、待ち合わせは要らない。
-#   cd /n/work6/mori/cejc-f0-annotation/scripts && nohup setsid bash run_intensity.sh >> /n/work6/mori/cejc-f0-annotation/logs/run_intensity.log 2>&1 &
+#   cd <このリポジトリ>/scripts && nohup setsid bash run_intensity.sh >> ../logs/run_intensity.log 2>&1 &
 # 端末やセッションが落ちても続く。何度流しても、済んだところは飛ばして続きから進む。
 set -u
-E=/n/work6/mori/cejc-f0-annotation
-W=${F0_WORK:-/n/work6/mori/cejc-f0-annotation}
-L=$W/logs
+source "$(dirname "${BASH_SOURCE[0]}")/config.sh"
 mkdir -p $L $W/locks $W/intensity/orig $W/intensity/bleedgan
 NCONV=$(wc -l < $W/data/convs.txt)
 
@@ -20,9 +18,9 @@ start_remote() {  # $1=計算機 $2=名前 $3=コマンド
 log "=== 強度抽出の開始（会話 $NCONV 件 × 2 条件）"
 
 # 両条件を同時に流す。CPU はほとんど使わないので、計算を食い合う心配はない。
-for h in sacs16 sacs17 ampc12; do
-  start_remote $h intensity_orig     "bash worker_intensity.sh orig 16"
-  start_remote $h intensity_bleedgan "bash worker_intensity.sh bleedgan 16"
+for h in $HOSTS_CPU; do
+  start_remote $h intensity_orig     "bash worker_intensity.sh orig $INT_MAX_DEFAULT"
+  start_remote $h intensity_bleedgan "bash worker_intensity.sh bleedgan $INT_MAX_DEFAULT"
 done
 
 until [ "$(count "$W/intensity/orig/*.csv")" -ge $NCONV ] && [ "$(count "$W/intensity/bleedgan/*.csv")" -ge $NCONV ]; do

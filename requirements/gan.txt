@@ -1,0 +1,8 @@
+# MossFormerGAN を動かすのに要るもの。GPU（CUDA）が要る。Python 3.10 で確かめた。
+#   python -m venv env-gan && env-gan/bin/pip install -r requirements/gan.txt
+# torch は計算機の CUDA に合わせて入れ直すこと（ここに書いたのは cu126 版の番号）。
+clearvoice==0.1.2
+torch==2.14.1
+torchaudio==2.11.0
+numpy==1.26.4                # clearvoice が numpy 1 系を前提にしている
+soundfile==0.12.1

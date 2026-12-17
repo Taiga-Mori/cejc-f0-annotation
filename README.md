@@ -19,6 +19,8 @@ MossFormerGAN 上限 12dB が F0 の有声/無声の判定をいちばん良く�
 
 ```
 scripts/           処理のスクリプト（git で管理）
+scripts/config.sh  置き場所・使う Python・計算機の割り当て（別の環境へ移すならここだけ直す）
+requirements/      pip で入れるものの一覧（cpu.txt と gan.txt）
 data/files.json    会話ごとの音声ファイルの一覧
 data/convs.txt     処理する会話の一覧（長い順）
 audio/orig16k/     16kHz モノラルにそろえた音声（形式がそろっていないものだけ）
@@ -29,7 +31,7 @@ f0/bleedgan/<会話>.csv    回り込み除去＋GAN の F0
 intensity/orig/<会話>.csv      原音の強度
 intensity/bleedgan/<会話>.csv  回り込み除去＋GAN の強度
 envs/pmlib/        parselmouth（Praat）を置いた場所。pyworld 環境に pip がないため --no-deps で設置
-results/           集計（summary.json、tables.md）
+results/           集計（summary.json、tables.md）と beep_convs.txt
 logs/              処理の記録
 ```
 
@@ -98,18 +100,66 @@ W004_005a,00001980IC01,IC01,1.980,28.17
   回り込み除去もできないので外しました。
   末尾が `ef` のファイル（5 本）は、同じ会話に通常版があるので使いません。
 
-## 動かし方
+## 必要なもの
+
+**データ**
+
+| もの | 既定の場所 | 設定 |
+|---|---|---|
+| CEJC 本体（音声と転記） | `/n/rd3/CEJC/data` | `CEJC_ROOT` |
+| CEJC のリレーショナルデータベース版 `cejc.db` | `/n/work6/mori/Data/CEJC/cejc-rdb/cejc.db` | `CEJC_DB` |
+
+`cejc.db` は集計（`summarize.py`）でアクセント句と照らすときにだけ使います。F0 と強度を取るだけなら要りません。
+
+**Python**。2 つ要ります（混ぜると `numpy` の系が衝突します）。
 
 ```bash
-cd /n/work6/mori/cejc-f0-annotation/scripts
-/n/work6/mori/tranosuke-eval/envs/pyworld/bin/python make_list.py   # 音声の一覧を作る（最初の 1 回）
+python3.10 -m venv env-cpu && env-cpu/bin/pip install -r requirements/cpu.txt   # F0・強度・回り込み除去
+python3.10 -m venv env-gan && env-gan/bin/pip install -r requirements/gan.txt   # MossFormerGAN（GPU）
+```
+
+`praat-parselmouth` は `requirements/cpu.txt` に入っています。
+いまの環境では、F0 用の環境に `pip` がなかったため `envs/pmlib/` に `--target` で別置きにしてあり、
+`PMLIB` がそこを指しています。新しく venv を作るなら `PMLIB` は不要です（`sys.path` に入るので先頭の挿入は素通りします）。
+
+MossFormerGAN の重み（131MiB）は初回に `huggingface` から自動で落ちてきて、`$CLEARVOICE_WORK/checkpoints/` に入ります。
+
+**外から持ってくるコード**（1 つだけ）
+
+回り込み除去の `maai_bleed`（912 行）は、とらのすけ `afb6096` の `third_party/maai_bleed` です。
+元は MaAI（<https://github.com/MaAI-Kyoto/MaAI>、MIT License、Copyright (c) 2025 MaAI Development Team）の
+`src/maai/bleed/` を commit `ec88ff4` の版から取り込み、オフライン処理用に手を入れたもの。
+ライセンスの都合ではなく他プロジェクトの持ち物なので、このリポジトリには入れていません。
+`BLEED_LIB` にその置き場所（`maai_bleed/` の親）を指してください。
+`orig` 条件（CEJC の元の音声）だけなら要りません。
+
+## 動かし方
+
+設定は `scripts/config.sh` に集めてあります。別の計算機・別の置き場所で動かすときは、
+このファイルを直すか、同じ名前の環境変数を渡してください。
+
+```bash
+# 置き場所（E はリポジトリの位置から自動で決まる）
+F0_WORK=/n/work6/mori/cejc-f0-annotation   # 音声と CSV の出し先。大きいので別のディスクでもよい
+PY_F0=.../env-cpu/bin/python               # F0・強度・回り込み除去を動かす Python
+PY_GAN=.../env-gan/bin/python              # GAN を動かす Python
+BLEED_LIB=...                              # maai_bleed/ の親
+CEJC_ROOT=/n/rd3/CEJC/data
+HOSTS_CPU="sacs16 sacs17 ampc12"           # CPU のワーカーを置く計算機（ssh で入れること）
+HOST_BLEED=sacs11                          # 回り込み除去（1 件 10GiB 使うので 1 台に寄せる）
+GPUS_SPEC="sacs06:4 sacs06:5 ..."          # GAN を回す「計算機:GPU 番号」
+```
+
+```bash
+cd <このリポジトリ>/scripts
+source config.sh && $PY_F0 make_list.py          # 音声の一覧を作る（最初の 1 回）
 nohup setsid bash run_all.sh >> ../logs/run_all.log 2>&1 &
 ```
 
 強度は音声がそろったあとで独立に流せます（GPU は不要、CPU もほとんど使わず、律速は音声の読み出し）。
 
 ```bash
-cd /n/work6/mori/cejc-f0-annotation/scripts
+cd <このリポジトリ>/scripts
 nohup setsid bash run_intensity.sh >> ../logs/run_intensity.log 2>&1 &
 ```
 
@@ -120,11 +170,17 @@ nohup setsid bash run_intensity.sh >> ../logs/run_intensity.log 2>&1 &
 混んできたら新しく投入しないだけで、走っているものは途中で止めません。
 複数の計算機で同じ一覧を共有しても、ロック（`locks/`）で取り合いになりません。
 
-使う環境（とらのすけの評価用のものをそのまま使っています）:
+1 台だけで動かすこともできます（`HOSTS_CPU` を自分の計算機 1 台にし、`GPUS_SPEC` を持っている GPU だけにする）。
+`orig` 条件の F0 と強度だけなら GPU も `maai_bleed` も要らず、`run_intensity.sh` の仕組みで全部まかなえます。
 
-- 回り込み除去: `/home/mori/miniconda3/envs/tranosuke`、`maai_bleed` は `/n/work6/mori/tranosuke-eval/c5/bleed_prefix_snapshot`
+いまの実行で使っている環境（とらのすけの評価用のものをそのまま使っています）:
+
+- F0・強度・回り込み除去: `/n/work6/mori/tranosuke-eval/envs/pyworld`（`+ envs/pmlib` の parselmouth）
 - GAN: `/n/work6/mori/tranosuke-eval/envs/clearvoice`（重みは `envs/clearvoice_work/checkpoints`）
-- F0: `/n/work6/mori/tranosuke-eval/envs/pyworld`
+- `maai_bleed`: `/n/work6/mori/tranosuke-eval/c5/bleed_prefix_snapshot`
+
+回り込み除去は以前 conda の `tranosuke` 環境（249 パッケージ）で動かしていましたが、
+`maai_bleed` が要るのは `numpy`・`scipy`・`soundfile` だけなので、F0 と同じ環境に寄せました。
 
 ## 点検
 
@@ -224,4 +280,33 @@ F0 抽出 約 285 CPU時間（2 条件）。6 台の計算機で空き具合を�
   約 84% のデータを共有し、独立な分解能は 32ms 程度です。立ち上がりの鋭さなど速い変化を見る用途には向きません。
 - **`intensityVal` の -300.00 は 2 つの意味を兼ねます**: 録音の先頭と末尾で窓が収まらず値が出ないところ
   （1 本につき前後 3 フレームほど）と、完全な無音のところです。足切りの閾値に使うときはご注意ください。
+- **匿名化のビープが 89 会話に入っています**（次の節）。
 - 集計のもとになる会話ごとの数字は `results/per_conv.json` にあります。
+
+## 匿名化のビープ
+
+CEJC の公開版では、個人が特定できる言い方の音声が **1000Hz の純音**に差し替えてあります。
+転記では、タグの中身がモーラ数ぶんの全角 `＊` になっているものがそれです。
+
+```
+(R ＊＊＊＊＊＊)   仮名化        339 箇所
+(S ＊)            歌（著作権）   50 箇所
+(M ＊) (D ＊)     言い直しなど   22 箇所
+```
+
+全部で **89 会話・366 箇所・1844 モーラ**（575 会話の 15%）。一覧は `results/beep_convs.txt` にあります
+（会話 ID が 1 行ずつ。作り直すスクリプトは `scripts/find_beeps.py`）。
+
+ビープのところは **F0 が 0**（1000Hz は探索の上限 700Hz を超えるので無声と見なされる）、
+**強度は一定値のまま 1 フレームも動きません**（`C001_007` の IC05・1432.047〜1435.753 秒で 52.65dB のまま）。
+
+いずれビープのない音声が手に入って作り直すときは、**この 89 会話を丸ごとやり直します**。
+区間だけの差し替えはできません。回り込み除去は会話を通して適応するフィルタで、
+ビープはその話者のマイクだけでなく同じ会話のほかのマイクにも回り込んで入っているためです。
+
+```bash
+cd <このリポジトリ>/scripts && source config.sh
+while read -r c; do rm -f "${W:?}"/audio/bleed/"${c:?}"_* "${W:?}"/audio/bleedgan/"${c:?}"_* \
+  "${W:?}"/{f0,intensity}/{orig,bleedgan}/"${c:?}".csv; done < "$E/results/beep_convs.txt"
+nohup setsid bash run_all.sh >> ../logs/run_all.log 2>&1 &   # 消した会話だけ作り直される
+```
