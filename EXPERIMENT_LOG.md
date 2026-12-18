@@ -244,3 +244,45 @@ exit $rc
 
 ロックファイル（`locks/f0_orig/<会話>.lock`）は止めたあとも残るが、これは元からの作り。
 次に流すときは `--done`（出力ファイルの有無）で判断するので、残っていても困らない。
+
+## 2026-12-18 ELAN で目で見られるようにする
+
+### 依頼
+「F0 と intensity を ELAN の wav ウィンドウで目視できるように wav ファイルとかにできる？」
+→ 調べたところ ELAN には時系列ビューアがあるので `.tsconf` の道で試すことになった。ELAN は 7.1、
+コアから 1 音声（`C002_003`、9.2 分・2 話者）、音声は orig と bleedgan の両方。
+
+### 調べたこと
+- **公式マニュアル「The Timeseries Viewer」**: データ形式は「CSV/Tab delimited text files、Praat .PitchTier
+  と .IntensityTier、MPI CyberGlove の .log、時刻と値の対を 1 行ずつ書いた .txt」。
+  結びつけは Edit > Linked Files > Linked Secondary Files、設定は右クリック > Configure Tracks。
+  **`.tsconf` の書式も、DTD/XSD も、CSV の列の決まりも書かれていない。**
+- `.tsconf` の中身は、ELAN 7.0 のソースを読んだ人の報告（第三者・未検証）にならった:
+  `<timeseries version="1.0">` → `<tracksource sample-type="Discontinuous Rate" source-url=... time-column="0">`
+  → `<property key="provider" value="mpi.eudico.client.annotator.timeseries.csv.CSVServiceProvider"/>`
+  → `<track derivative="0" name=...>` に `detect-range`・`<sample-position><pos col row/>`・`<description>`・
+  `<units>`・`<range max min/>`。CSV の見出し行は `#` 始まり、列は 0 から数える、時刻は小数点があれば秒。
+  `.eaf` の `LINKED_FILE_DESCRIPTOR` 経由でしか読まれず、`source-url` が `LINK_URL` と一致する必要がある。
+  段の組み方は `.pfsx` の `TimeSeriesViewer.NumberOfPanels` と `TimeSeriesViewer.Panel-<n>` で決まる。
+
+### やったこと
+`scripts/make_elan.py`。`elan/<会話>/` に 2 とおりの道を両方書き出す（A: Praat の Tier、B: CSV+tsconf+pfsx）。
+下敷きは CEJC の `-transUnit.eaf` なので、注釈レイヤーと並べて見られる。動画の参照は外し、
+音声は orig と bleedgan の両方を写す。段は「マイクごとに F0 と強度」で、同じ段に 2 条件を重ねる。
+
+### 確かめたこと（C002_003）
+- **8 本の Tier を Praat（parselmouth）で読み返せた。** 点の数・終わりの時刻・値まで合っている。
+  Praat が読めるということは、形式として正しい。
+- 値の抜き取り: IC02 の 100.000〜100.020 秒の F0（341.18・309.72・232.55）、IC01 の同じ時刻の強度
+  （43.11・43.38・43.98）が、もとの CSV と完全に一致。
+- 点の数は `per_conv.json` の有声率とも合う。この会話は orig 24.85% → bleedgan 29.40% と**増える**側で
+  （IC01 が 14084 → 19108 点）、全体の平均（51.94% → 38.72%）とは逆だが、集計とも整合している。
+  静かな 2 人の会話なので、回り込み除去で F0 が取りやすくなったと読める。
+- `.eaf`・`_tsconf.xml`・`.pfsx` はいずれも XML として妥当。`.eaf` の `HEADER` の中は
+  MEDIA_DESCRIPTOR → LINKED_FILE_DESCRIPTOR → PROPERTY の順（EAF 2.8 の決まり）。
+- 写した音声 4 本はいずれも 16kHz モノラル 549.892 秒。
+
+### 残っていること
+ELAN 7.1 で実際に開いた確認はしていない（この計算機に ELAN がなく、画面も要るため）。
+とくに `.pfsx` の段の番号が 0 から始まるか 1 から始まるかは、報告からは読み取れていない。
+B が効かなければ A（Praat の Tier を Linked Secondary Files で足す）に切り替える。

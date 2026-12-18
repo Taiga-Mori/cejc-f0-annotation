@@ -3,11 +3,13 @@
 # f0/    = 10ms ごとの F0 の CSV
 # intensity/ = 10ms ごとの強度の CSV
 # envs/  = parselmouth（Praat）を置いた場所。ビルド済みのバイナリなので git には入れない
+# elan/  = ELAN で目で見るために書き出したもの（音声を写すので大きい）
 # logs/  = 処理の記録、locks/ = どの計算機がどの会話を引き受けたか
 # data/  = 音声の一覧（CEJC のファイルの並び）
 audio/
 f0/
 intensity/
+elan/
 envs/
 logs/
 locks/
